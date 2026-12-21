@@ -1,0 +1,48 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    environment:
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?MQTT_PASSWORD is required}
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+    command: >
+      sh -c "mosquitto_passwd -c -b /mosquitto/data/passwd devops_user $$MQTT_PASSWORD &&
+      chown mosquitto:mosquitto /mosquitto/data/passwd &&
+      chmod 600 /mosquitto/data/passwd &&
+      exec mosquitto -c /mosquitto/config/mosquitto.conf"
+
+  backend:
+    build: ./backend
+    image: ghcr.io/kiwi12345-nn/copd-devops/backend:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?APP_JWT_SECRET is required}
+      SUPABASE_URL: ${SUPABASE_URL:?SUPABASE_URL is required}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?SUPABASE_SERVICE_ROLE_KEY is required}
+    depends_on:
+      - mosquitto
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health | grep -q '\"status\":\"OK\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  simulator:
+    build: ./simulator
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_USER: devops_user
+      MQTT_PASS: ${MQTT_PASSWORD:?MQTT_PASSWORD is required}
+      SIM_DEVICE_ID: SIM_01
+      SIM_PATIENT_ID: ${SIM_PATIENT_ID:?SIM_PATIENT_ID is required}
+    depends_on:
+      - mosquitto
+
+volumes:
+  mosquitto_data:
