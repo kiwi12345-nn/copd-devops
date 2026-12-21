@@ -90,8 +90,9 @@ dependencies, checks the syntax of `index.js`, builds the Docker image and pushe
   committed. `.dockerignore` keeps `.env` out of the image.
 - The MQTT broker requires authentication and is not exposed to the host.
 - The backend container runs as a non-root user.
-- Compose fails fast when a required secret is missing, so the app never starts
-  with the default JWT secret hard-coded in the source.
+- Compose fails fast when a required secret is missing, and the backend itself
+  exits if `APP_JWT_SECRET` is not set. There is no default secret in the source.
+- Public sign-up cannot create an `admin` account.
 - A Supabase key that I accidentally exposed during development was revoked and
   replaced.
 
@@ -108,10 +109,12 @@ dependencies, checks the syntax of `index.js`, builds the Docker image and pushe
 
 ## Known issues
 
-While reading the original code I found problems I did not change, since this
-repo is about deployment: some read routes (`/api/latest`, `/api/history`,
-`/api/alerts`) have no authentication, the register endpoint accepts the `admin`
-role, passwords use salted SHA-256 instead of bcrypt, and MQTT runs without TLS.
+While reading the original code I found two security problems and fixed them: the
+JWT secret had a default value hard-coded in the source, and public sign-up could
+create an `admin` account. I left the rest, since this repo is about deployment:
+some read routes (`/api/latest`, `/api/history`, `/api/alerts`) have no
+authentication, passwords use salted SHA-256 instead of bcrypt, and MQTT runs
+without TLS.
 The ESP32 firmware also still points to the old public broker, which is why I use
 the simulator. Because of this I do not expose the backend to the public Internet.
 
