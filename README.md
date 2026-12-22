@@ -78,11 +78,26 @@ curl -X POST http://localhost:3000/api/auth/register \
 
 The backend logs `DA LUU DATA` for every message it stores.
 
+### Check that it works, read logs, stop
+
+```bash
+docker compose ps                    # all services should be "running" or "healthy"
+docker compose logs -f backend       # follow the backend log (Ctrl+C to leave)
+docker compose logs --tail 50 mosquitto
+./scripts/healthcheck.sh             # prints "OK: backend healthy" or a FAIL line
+docker compose down                  # stop and remove the containers
+```
+
+If the backend container keeps restarting, read its log first. A missing
+variable in `.env` is one possible cause, and Compose says which one.
+
 ## CI
 
 `.github/workflows/ci.yml` runs on every push to `main`: it installs
 dependencies, checks the syntax of `index.js`, builds the Docker image and pushes
-`ghcr.io/kiwi12345-nn/copd-devops/backend:latest`.
+`ghcr.io/kiwi12345-nn/copd-devops/backend:latest`. The same job also runs the
+API tests with `npm test` (seven black-box tests that start the real server with
+fake settings).
 
 ## Security
 
