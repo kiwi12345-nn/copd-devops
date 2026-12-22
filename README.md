@@ -118,6 +118,12 @@ without TLS.
 The ESP32 firmware also still points to the old public broker, which is why I use
 the simulator. Because of this I do not expose the backend to the public Internet.
 
+One more thing I want to note: when a message comes from a device that is not
+mapped to a patient and has no valid `patient_id`, the backend stores it under
+the most recently created patient instead of rejecting it. I kept this fallback
+for demo days, but in a real deployment it could put readings in the wrong
+patient's record, so it should be removed.
+
 ## Deployment on AWS
 
 Not done yet. Plan: Ubuntu EC2, SSH restricted to my IP, run Compose, pull the
